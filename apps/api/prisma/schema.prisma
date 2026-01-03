@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ORGANIZER
+  CUSTOMER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  events        Event[] @relation("OrganizerEvents")
+  orders        Order[]
+  tickets       Ticket[] @relation("TicketOwner")
+  checkins      Checkin[] @relation("CheckinBy")
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  category    String
+  startAt     DateTime
+  venue       String
+  priceCents  Int
+  capacity    Int
+  coverUrl    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  organizerId String
+  organizer   User     @relation("OrganizerEvents", fields: [organizerId], references: [id])
+
+  orders      Order[]
+  tickets     Ticket[]
+}
+
+model Order {
+  id         String   @id @default(cuid())
+  totalCents Int
+  status     String   @default("PAID") // simulated payment
+  createdAt  DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id])
+
+  tickets Ticket[]
+}
+
+model Ticket {
+  id        String   @id @default(cuid())
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  ownerId String
+  owner   User   @relation("TicketOwner", fields: [ownerId], references: [id])
+
+  eventId String
+  event   Event  @relation(fields: [eventId], references: [id])
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id])
+
+  checkins Checkin[]
+}
+
+model Checkin {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  ticketId String
+  ticket   Ticket @relation(fields: [ticketId], references: [id])
+
+  byUserId String
+  byUser   User   @relation("CheckinBy", fields: [byUserId], references: [id])
+}
